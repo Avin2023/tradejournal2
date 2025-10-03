@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Trading Journal Pro — Editable & Visual</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#0ea5e9;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:linear-gradient(180deg,#071025 0%,#071428 100%);color:#e6eef6}
+    .container{max-width:1200px;margin:28px auto;padding:20px}
+
+    .hero{display:flex;gap:24px;align-items:center;background:var(--glass);padding:28px;border-radius:14px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+    .hero-left{flex:1}
+    .title{font-size:28px;font-weight:700;margin-bottom:6px}
+    .subtitle{color:var(--muted);line-height:1.4;margin-bottom:12px}
+    .cta{display:inline-flex;gap:10px}
+    .btn{background:linear-gradient(90deg,var(--accent),#60a5fa);border:none;color:#042033;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+    .btn-outline{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:10px 14px;border-radius:10px}
+
+    .hero-right{width:320px;height:200px;background:linear-gradient(135deg,rgba(14,165,233,0.06),rgba(96,165,250,0.06));border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column}
+    .hero-right h3{margin:0 0 8px 0}
+    .three-d{width:260px;height:120px;background:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="260" height="120"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="%2300b4ff" stop-opacity="0.9"/><stop offset="1" stop-color="%2360a5fa" stop-opacity="0.6"/></linearGradient></defs><rect rx="10" width="260" height="120" fill="url(%23g)" opacity="0.12"/><g transform="translate(20,20)"><path d="M0 60 C 40 10, 80 10, 120 60 C 160 110, 200 110, 240 60" stroke="white" stroke-opacity="0.12" stroke-width="9" fill="none" stroke-linecap="round"/></g></svg>') center/cover no-repeat;border-radius:8px;box-shadow: inset 0 2px 20px rgba(255,255,255,0.02)}
+
+    .app{display:none;margin-top:18px}
+    .grid{display:grid;grid-template-columns:1fr 480px;gap:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px}
+    h2{margin:0 0 12px 0}
+
+    form .row{display:flex;gap:10px;margin-bottom:10px}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+    input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    textarea{min-height:84px}
+    .small{width:100px}
+    .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px 6px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03)}
+    th{color:var(--muted);font-size:12px}
+    .win{color:#16a34a;font-weight:600}
+    .loss{color:#ef4444;font-weight:600}
+
+    .stats{display:flex;gap:10px;flex-wrap:wrap}
+    .stat{flex:1;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);text-align:center}
+    .stat h3{margin:0;font-size:20px}
+    .muted{color:var(--muted);font-size:13px}
+
+    .controls{display:flex;gap:8px;margin-bottom:10px}
+    .search{flex:1}
+    .chip{padding:6px 8px;background:rgba(255,255,255,0.02);border-radius:8px}
+
+    @media (max-width:1100px){.grid{grid-template-columns:1fr}.hero{flex-direction:column}.hero-right{width:100%}.container{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero card">
+      <div class="hero-left">
+        <div class="title">Trading Journal Pro</div>
+        <div class="subtitle">Add trades, calculate real P&L in $ based on lot size, attach images, track R:R, review win/loss stats, and visualize growth.</div>
+        <div class="cta">
+          <button class="btn" id="startBtn">Start Journal</button>
+          <button class="btn-outline" id="loadBtn">Load Saved Data</button>
+        </div>
+      </div>
+      <div class="hero-right">
+        <h3>Quick Snapshot</h3>
+        <div class="three-d" aria-hidden="true"></div>
+        <div class="muted" style="margin-top:8px;font-size:12px">Offline • CSV Export • Charts • Image Upload</div>
+      </div>
+    </div>
+
+    <div class="app" id="app">
+      <div class="grid">
+        <div>
+          <div class="card">
+            <h2>New / Edit Trade</h2>
+            <form id="tradeForm">
+              <input type="hidden" id="trade_id" />
+              <div class="row">
+                <div style="flex:1"><label>Date & Time</label><input type="datetime-local" id="t_date" required /></div>
+                <div style="width:120px"><label>Side</label><select id="t_side"><option>Buy</option><option>Sell</option></select></div>
+              </div>
+              <div class="row">
+                <div style="flex:1"><label>Instrument</label><input id="t_instrument" placeholder="XAUUSD, BTCUSD" required /></div>
+                <div style="width:120px"><label>Result</label><select id="t_result"><option>Win</option><option>Loss</option><option>BreakEven</option></select></div>
+              </div>
+              <div class="row">
+                <div style="flex:1"><label>Entry Price</label><input id="t_entry" type="number" step="any" required /></div>
+                <div style="flex:1"><label>Exit Price</label><input id="t_exit" type="number" step="any" required /></div>
+              </div>
+              <div class="row">
+                <div style="flex:1"><label>Stop Loss</label><input id="t_sl" type="number" step="any" /></div>
+                <div style="flex:1"><label>Lot Size</label><input id="t_size" type="number" step="any" value="0.01" required /></div>
+              </div>
+              <div><label>Risk:Reward</label><input id="t_rr" placeholder="e.g. 1:2" /></div>
+              <div><label>Notes</label><textarea id="t_notes"></textarea></div>
+              <div><label>Attach Image</label><input type="file" id="t_image" accept="image/*" /></div>
+              <div class="actions"><button type="button" class="btn-outline" id="resetBtn">Reset</button><button type="submit" class="btn">Save Trade</button></div>
+            </form>
+          </div>
+
+          <div class="card" style="margin-top:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <h2>Trades</h2>
+              <div style="display:flex;gap:8px">
+                <button class="btn-outline" id="exportCsv">Export CSV</button>
+                <button class="btn-outline" id="clearAll">Clear All</button>
+              </div>
+            </div>
+            <div class="controls">
+              <input class="search" id="searchInp" placeholder="Search instrument, notes" />
+              <select id="filterRes" class="chip"><option value="all">All</option><option value="Win">Win</option><option value="Loss">Loss</option><option value="BreakEven">BreakEven</option></select>
+            </div>
+            <div style="overflow:auto;max-height:320px">
+              <table id="tradesTable"><thead><tr><th>Date</th><th>Instr.</th><th>Side</th><th>Entry</th><th>Exit</th><th>Lot</th><th>R:R</th><th>Result</th><th>P&L($)</th><th>Image</th><th>Actions</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <aside>
+          <div class="card">
+            <h2>Stats</h2>
+            <div class="stats" id="statsBox">
+              <div class="stat"><div class="muted">Trades</div><h3 id="stat_trades">0</h3></div>
+              <div class="stat"><div class="muted">Winrate</div><h3 id="stat_winrate">0%</h3></div>
+              <div class="stat"><div class="muted">Net P&L ($)</div><h3 id="stat_pnl">0.00</h3></div>
+              <div class="stat"><div class="muted">Wins</div><h3 id="stat_wins">0</h3></div>
+              <div class="stat"><div class="muted">Losses</div><h3 id="stat_losses">0</h3></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h2>Equity Curve</h2>
+            <canvas id="pnlChart" width="400" height="200"></canvas>
+            <div class="muted" style="margin-top:8px;font-size:13px">Equity curve (cumulative P&L)</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const startBtn = document.getElementById('startBtn')
+    const loadBtn = document.getElementById('loadBtn')
+    const app = document.getElementById('app')
+    const form = document.getElementById('tradeForm')
+    const tradesKey = 'tj_pro_trades'
+    let trades = []
+
+    startBtn.addEventListener('click', ()=>{ document.querySelector('.hero').style.display='none'; app.style.display='block'; renderAll() })
+    loadBtn.addEventListener('click', ()=>{ const data = localStorage.getItem(tradesKey); if(data){ trades=JSON.parse(data); alert('Saved data loaded.'); document.querySelector('.hero').style.display='none'; app.style.display='block'; renderAll() } else alert('No saved data found.') })
+
+    function saveLocal(){ localStorage.setItem(tradesKey, JSON.stringify(trades)) }
+
+    function computePnL(t){
+      const dir = t.side.toLowerCase()==='buy'?1:-1
+      if(isNaN(t.entry)||isNaN(t.exit)||isNaN(t.size)) return 0
+      return ((t.exit - t.entry)*dir)*t.size*100000 // $ based on lot (1 standard lot = 100k units)
+    }
+
+    function renderAll(){ renderTable(); renderStats(); drawChart(); }
+
+    function renderTable(){
+      const tbody = document.querySelector('#tradesTable tbody'); tbody.innerHTML='';
+      const filter = document.getElementById('filterRes').value; const q=document.getElementById('searchInp').value.toLowerCase();
+      trades.filter(t=>{ if(filter!=='all' && t.result!==filter) return false; if(q) return (t.instrument||'').toLowerCase().includes(q)||(t.notes||'').toLowerCase().includes(q); return true }).forEach(t=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${t.datetime.replace('T',' ')}</td><td>${escapeHtml(t.instrument)}</td><td>${t.side}</td><td>${t.entry}</td><td>${t.exit}</td><td>${t.size}</td><td>${t.rr||''}</td><td class="${t.pnl>=0?'win':'loss'}">${t.result}</td><td>${round(t.pnl)}</td><td>${t.image?'<img src="'+t.image+'" width="40"/>':''}</td><td><button data-id="${t.id}" class="editBtn">Edit</button> <button data-id="${t.id}" class="delBtn">Delete</button></td>`
+        tbody.appendChild(tr)
+      })
+      document.querySelectorAll('.editBtn').forEach(b=>b.addEventListener('click',()=>{ const id = b.getAttribute('data-id'); loadTrade(id) }))
+      document.querySelectorAll('.delBtn').forEach(b=>b.addEventListener('click',()=>{ const id = b.getAttribute('data-id'); deleteTrade(id) }))
+    }
+
+    function renderStats(){
+      const total=trades.length; const wins=trades.filter(t=>t.pnl>0).length; const losses=trades.filter(t=>t.pnl<0).length; const pnl=trades.reduce((s,t)=>s+(t.pnl||0),0);
+      const winrate=total?Math.round((wins/total)*100):0;
+      document.getElementById('stat_trades').innerText=total; document.getElementById('stat_winrate').innerText=winrate+'%';
+      document.getElementById('stat_pnl').innerText=round(pnl); document.getElementById('stat_wins').innerText=wins; document.getElementById('stat_losses').innerText=losses
+    }
+
+    function drawChart(){
+      const c=document.getElementById('pnlChart'); const ctx=c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height); if(trades.length===0)return;
+      const cum=[]; trades.reduce((acc,t)=>{ const n=acc+(t.pnl||0); cum.push(n); return n },0);
+      const max=Math.max(...cum); const min=Math.min(...cum); const range=(max-min)||1;
+      ctx.beginPath(); cum.forEach((val,i)=>{ const x=(i/(cum.length-1||1))*c.width; const y=c.height-((val-min)/range)*c.height; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y) }); ctx.lineWidth=2; ctx.strokeStyle='#60a5fa'; ctx.stroke();
+      const zeroY=c.height-((0-min)/range)*c.height; ctx.beginPath(); ctx.moveTo(0,zeroY); ctx.lineTo(c.width,zeroY); ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.stroke(); ctx.setLineDash([])
+    }
+
+    form.addEventListener('submit',e=>{
+      e.preventDefault();
+      const id=document.getElementById('trade_id').value || Date.now();
+      const t={
+        id:id,
+        datetime:document.getElementById('t_date').value,
+        side:document.getElementById('t_side').value,
+        instrument:document.getElementById('t_instrument').value.trim(),
+        result:document.getElementById('t_result').value,
+        entry:parseFloat(document.getElementById('t_entry').value),
+        exit:parseFloat(document.getElementById('t_exit').value),
+        sl:document.getElementById('t_sl').value?parseFloat(document.getElementById('t_sl').value):null,
+        size:parseFloat(document.getElementById('t_size').value),
+       
